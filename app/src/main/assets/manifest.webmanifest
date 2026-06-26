@@ -1,0 +1,10 @@
+{
+  "name": "SAIL TACTIS",
+  "short_name": "SAIL TACTIS",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#071015",
+  "theme_color": "#071015",
+  "orientation": "portrait",
+  "icons": []
+}

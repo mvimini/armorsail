@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#071015">
+    <title>SAIL TACTIS</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="./styles.css?v=derive-tools-3">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="main-menu" id="mainMenu" aria-label="Menu principale">
+        <div class="menu-box">
+          <strong>SAIL TACTIS</strong>
+          <button id="raceMenuBtn" type="button">Regata</button>
+          <button id="compassMenuBtn" type="button">Bussola</button>
+          <button id="vmgMenuBtn" type="button">Calcolo VMG</button>
+          <button id="laylineMenuBtn" type="button">Layline</button>
+          <button id="startTimerMenuBtn" type="button">Cronometro partenza</button>
+          <button id="raceTimerMenuBtn" type="button">Timer regata</button>
+          <button id="weatherMenuBtn" type="button">Direzione vento</button>
+          <button id="gpsMenuBtn" type="button">GPS</button>
+          <button id="savedMenuBtn" type="button">Dati salvati</button>
+          <button id="infoMenuBtn" type="button">Info</button>
+          <button id="exitMenuBtn" class="danger-menu-btn" type="button">Esci</button>
+        </div>
+      </section>
+
+      <section id="map" class="map" aria-label="Mappa con posizione e traccia"></section>
+      <div class="distance-scale" id="distanceScale" aria-label="Scala distanza">
+        <span id="distanceScaleLabel">200 m</span>
+      </div>
+
+      <div class="top-bar">
+        <button class="status-pill" id="gpsStatus" type="button">GPS in attesa</button>
+        <div class="top-actions">
+          <button class="icon-button locate-button" id="locateBtn" type="button" title="Centra sulla barca" aria-label="Centra sulla barca">
+            <span class="mini-marker" aria-hidden="true"></span>
+          </button>
+          <button class="icon-button compass-button is-locked" id="mapOrientBtn" type="button" title="Blocca o libera orientamento mappa" aria-label="Mappa bloccata a nord">
+            <span class="mini-compass" aria-hidden="true"></span>
+          </button>
+          <button class="icon-button close-button" id="closeBtn" type="button" title="Chiudi app" aria-label="Chiudi app">X</button>
+        </div>
+      </div>
+
+      <button class="side-tab side-tab-vectors" id="instrumentToggleBtn" type="button" aria-label="Apri quadrante tattico">V</button>
+      <button class="side-tab side-tab-controls" id="panelToggleBtn" type="button" aria-label="Nascondi comandi">C</button>
+
+      <section class="instrument" aria-label="Tacking Master digitale">
+        <button class="instrument-close" id="instrumentCloseBtn" type="button" aria-label="Chiudi quadrante tattico">X</button>
+        <div class="dial" id="dial">
+          <div class="ring ring-outer"></div>
+          <div class="ring ring-inner"></div>
+          <div class="mark north">N</div>
+          <div class="mark east">E</div>
+          <div class="mark south">S</div>
+          <div class="mark west">W</div>
+          <div class="wind-arrow" id="windArrow"><span>VENTO</span></div>
+          <div class="boat-arrow" id="boatArrow"></div>
+          <div class="buoy-arrow" id="buoyArrow"><span>BOA</span></div>
+          <div class="tack-line port" id="portTack"></div>
+          <div class="tack-line starboard" id="starboardTack"></div>
+          <div class="dial-center">
+            <strong id="recommendation">--</strong>
+            <small id="reason">Imposta una boa per calcolare il bordo</small>
+          </div>
+        </div>
+      </section>
+
+      <section class="control-panel" aria-label="Controlli tattici">
+        <div class="metric-grid">
+          <div class="metric">
+            <span>Rotta</span>
+            <strong id="headingReadout">---</strong>
+          </div>
+          <div class="metric">
+            <span>Vento</span>
+            <strong id="windReadout">---</strong>
+          </div>
+          <div class="metric">
+            <span>Boa</span>
+            <strong id="buoyReadout">---</strong>
+          </div>
+        </div>
+
+        <label class="slider-row">
+          <span>Direzione vento</span>
+          <input id="windSlider" type="range" min="0" max="355" step="5" value="0">
+          <output id="windOutput">000°</output>
+        </label>
+
+        <label class="slider-row">
+          <span>Angolo bolina</span>
+          <input id="tackSlider" type="range" min="30" max="60" step="5" value="45">
+          <output id="tackOutput">45°</output>
+        </label>
+
+        <div class="button-row">
+          <button id="recordBtn" type="button"><span class="record-dot" id="recordIcon"></span><span id="recordText">Record</span></button>
+          <button id="voiceBtn" type="button">VOICE</button>
+          <button id="setBuoyBtn" type="button">BOA</button>
+          <button id="clearTrackBtn" type="button">Pulisci traccia</button>
+        </div>
+      </section>
+
+      <div class="heading-banner">
+        <span id="cardinalReadout">---</span>
+        <strong id="bigHeading">---°</strong>
+      </div>
+
+      <section class="closed-screen" id="closedScreen" hidden aria-label="App chiusa">
+        <div>
+          <strong>App chiusa</strong>
+          <span>Puoi chiudere questa scheda dal browser.</span>
+        </div>
+      </section>
+
+      <section class="page-panel" id="savedPage" hidden aria-label="Dati salvati">
+        <div class="page-dialog">
+          <header>
+            <strong>Dati salvati</strong>
+            <button class="icon-button" id="savedBackBtn" type="button" aria-label="Torna al menu">X</button>
+          </header>
+          <p class="storage-path">Archivio interno: <a href="#savedPage">app://armor-sail/tracce-kmz</a></p>
+          <div class="tracks-list" id="tracksList"></div>
+        </div>
+      </section>
+
+      <section class="page-panel" id="infoPage" hidden aria-label="Info">
+        <div class="page-dialog">
+          <header>
+            <strong>Info</strong>
+            <button class="icon-button" id="infoBackBtn" type="button" aria-label="Torna al menu">X</button>
+          </header>
+          <p>Prototipo tattico per vela: mappa, posizione, boa, vento, rotta tattica e registrazione tracce KMZ.</p>
+          <p>Su Android la bussola in browser HTTP puo' non essere disponibile: la versione nativa risolvera' questa parte leggendo i sensori direttamente.</p>
+        </div>
+      </section>
+
+      <section class="page-panel simple-readout-page" id="compassPage" hidden aria-label="Bussola">
+        <div class="simple-readout compass-readout-page-inner">
+          <button class="icon-button close-button" id="compassBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <span class="readout-label">Bussola</span>
+          <div class="compass-rose-large" aria-hidden="true">
+            <span class="rose-label rose-n">N</span>
+            <span class="rose-label rose-ne">NE</span>
+            <span class="rose-label rose-e">E</span>
+            <span class="rose-label rose-se">SE</span>
+            <span class="rose-label rose-s">S</span>
+            <span class="rose-label rose-so">SO</span>
+            <span class="rose-label rose-o">O</span>
+            <span class="rose-label rose-no">NO</span>
+            <div class="compass-needle-large" id="compassNeedleLarge"></div>
+            <div class="compass-center-large">
+              <strong id="compassOnlyReadout">---°</strong>
+              <small id="compassCardinalReadout">---</small>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-panel simple-readout-page" id="gpsPage" hidden aria-label="GPS">
+        <div class="simple-readout gps-readout">
+          <button class="icon-button close-button" id="gpsBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <strong id="gpsLatReadout">--°--.----'N</strong>
+          <strong id="gpsLonReadout">--°--.----'E</strong>
+        </div>
+      </section>
+
+      <section class="page-panel simple-readout-page" id="windPage" hidden aria-label="Direzione vento">
+        <div class="simple-readout wind-direction-readout">
+          <button class="icon-button close-button" id="windBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <span class="readout-label">Direzione vento</span>
+          <strong id="windDirectionDegReadout">---°</strong>
+          <span id="windDirectionCardinalReadout" class="wind-cardinal">---</span>
+          <small id="windDirectionSourceReadout">Dati meteo GPS</small>
+        </div>
+      </section>
+
+      <section class="page-panel tool-page" id="vmgPage" hidden aria-label="Calcolo VMG">
+        <div class="tool-dialog">
+          <button class="icon-button close-button page-x" id="vmgBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <span class="readout-label">Calcolo VMG</span>
+          <strong class="tool-main-value" id="vmgValueReadout">--.- kn</strong>
+          <div class="tool-grid">
+            <div><span>Velocità</span><strong id="vmgSpeedReadout">--.- kn</strong></div>
+            <div><span>Rotta</span><strong id="vmgCourseReadout">---</strong></div>
+            <div><span>Boa</span><strong id="vmgTargetReadout">---</strong></div>
+            <div><span>Vento</span><strong id="vmgWindReadout">---</strong></div>
+          </div>
+          <small id="vmgNoteReadout">La VMG è calcolata verso la boa attiva quando disponibile.</small>
+        </div>
+      </section>
+
+      <section class="page-panel tool-page" id="laylinePage" hidden aria-label="Layline">
+        <div class="tool-dialog">
+          <button class="icon-button close-button page-x" id="laylineBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <span class="readout-label">Layline</span>
+          <strong class="tool-main-value" id="laylineAdviceReadout">--</strong>
+          <div class="tool-grid">
+            <div><span>Mure dritta</span><strong id="laylineStarboardReadout">---</strong></div>
+            <div><span>Mure sinistra</span><strong id="laylinePortReadout">---</strong></div>
+            <div><span>Boa attiva</span><strong id="laylineBuoyReadout">---</strong></div>
+            <div><span>Angolo bolina</span><strong id="laylineTackReadout">---</strong></div>
+          </div>
+          <small id="laylineReasonReadout">Imposta una boa dalla schermata Regata.</small>
+        </div>
+      </section>
+
+      <section class="page-panel tool-page" id="startTimerPage" hidden aria-label="Cronometro partenza">
+        <div class="tool-dialog timer-dialog">
+          <button class="icon-button close-button page-x" id="startTimerBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <span class="readout-label">Cronometro partenza</span>
+          <strong class="timer-value" id="startTimerReadout">05:00</strong>
+          <div class="timer-buttons">
+            <button id="startMinusBtn" type="button">-1 min</button>
+            <button id="startPlusBtn" type="button">+1 min</button>
+            <button id="startToggleBtn" type="button">Start</button>
+            <button id="startResetBtn" type="button">Reset</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="page-panel tool-page" id="raceTimerPage" hidden aria-label="Timer regata">
+        <div class="tool-dialog timer-dialog">
+          <button class="icon-button close-button page-x" id="raceTimerBackBtn" type="button" aria-label="Torna al menu">X</button>
+          <span class="readout-label">Timer regata</span>
+          <strong class="timer-value" id="raceTimerReadout">00:00:00</strong>
+          <div class="timer-buttons">
+            <button id="raceToggleBtn" type="button">Start</button>
+            <button id="raceLapBtn" type="button">Giro</button>
+            <button id="raceResetBtn" type="button">Reset</button>
+          </div>
+          <div class="laps-list" id="lapsList"></div>
+        </div>
+      </section>
+
+      <section class="track-preview-page" id="trackPreviewPage" hidden aria-label="Anteprima traccia">
+        <div class="track-preview-header">
+          <strong id="trackPreviewTitle">Anteprima traccia</strong>
+          <button class="icon-button close-button" id="trackPreviewCloseBtn" type="button" aria-label="Chiudi anteprima">X</button>
+        </div>
+        <div id="trackPreviewMap" class="track-preview-map"></div>
+        <div class="track-preview-summary" id="trackPreviewSummary">
+          <div><span>Tempo</span><strong id="trackPreviewTime">--:--:--</strong></div>
+          <div><span>Distanza</span><strong id="trackPreviewDistance">--</strong></div>
+          <div><span>Velocità media</span><strong id="trackPreviewAvgSpeed">--.- kn</strong></div>
+        </div>
+      </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="./app.js?v=derive-tools-3"></script>
+  </body>
+</html>
